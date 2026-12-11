@@ -1,0 +1,17 @@
+[Unit]
+Description=Movixuniverse Search Bot V2
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=movixbot
+WorkingDirectory=/opt/movixuniverse-bot
+EnvironmentFile=/opt/movixuniverse-bot/.env
+ExecStart=/opt/movixuniverse-bot/venv/bin/python bot.py
+Restart=always
+RestartSec=10
+# FloodWait-এ বট নিজে বন্ধ হলে systemd আবার চালু করবে
+
+[Install]
+WantedBy=multi-user.target

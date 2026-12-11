@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.session
+*.session-journal
+venv/
+users.txt
+chats.txt
+usersplan.txt

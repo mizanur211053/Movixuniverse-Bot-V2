@@ -1,0 +1,22 @@
+# Movixuniverse Bot V2 — pinned/compatible versions
+kurigram>=2.2,<3
+tgcrypto>=1.2,<2
+pymongo>=4.13.2,<5
+motor>=3.7.1,<4
+marshmallow>=3,<4.0.0
+umongo>=3,<4
+requests>=2.32,<3
+beautifulsoup4>=4.12,<5
+shortzy>=0.1,<1
+pytz>=2024.1
+aiohttp>=3.9,<4
+telegraph>=2.2,<3
+pymediainfo-pyrofork>=6,<8
+uvloop>=0.19; sys_platform != 'win32'
+Pillow>=10,<12
+psutil>=5.9,<8
+aiofiles>=23,<25
+dnspython>=2.7.0,<3
+jinja2>=3.1,<4
+rapidfuzz>=3,<4
+git+https://github.com/DreamXBotz/IMDBKit.git@main
