@@ -81,6 +81,11 @@ class Database:
         }}, upsert=True)
         return res.upserted_id is not None
 
+    async def get_latest_pending_movie_request(self, user_id: int):
+        return await self.mov_req.find_one(
+            {'user_id': int(user_id), 'status': 'pending'},
+            sort=[('created_at', -1)])
+
     async def set_movie_request_status(self, user_id: int, title_key: str, status: str):
         await self.mov_req.update_many(
             {'user_id': int(user_id), 'title_key': title_key, 'status': 'pending'},
@@ -248,7 +253,7 @@ class Database:
         else:
             return default.copy()
 
-    async def dreamx_reset_settings(self):
+    async def movix_reset_settings(self):
         try:
             result = await self.grp.update_many(
                 {'settings': {'$exists': True}}, 

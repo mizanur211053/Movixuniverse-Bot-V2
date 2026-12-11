@@ -1,7 +1,7 @@
 import logging
-from utils import LimitedDict, get_random_mix_id, get_size, is_subscribed, is_req_subscribed, group_setting_buttons, get_poster, get_posterx, temp, get_settings, save_group_settings, get_cap, imdb, is_check_admin, extract_request_content, clean_filename, generate_season_variations, clean_search_text, get_settings_text
+from utils import safe_channel_send, valid_channel_id, LimitedDict, get_random_mix_id, get_size, is_subscribed, is_req_subscribed, group_setting_buttons, get_poster, get_posterx, temp, get_settings, save_group_settings, get_cap, imdb, is_check_admin, extract_request_content, clean_filename, generate_season_variations, clean_search_text, get_settings_text
 from rapidfuzz import process
-from dreamxbotz.util.file_properties import get_name, get_hash
+from movixuniverse.util.file_properties import get_name, get_hash
 from urllib.parse import quote_plus
 
 from database.ia_filterdb import Media, Media2, get_search_results, get_bad_files
@@ -18,6 +18,9 @@ from info import (
     TZ
 )
 from Script import script
+from .premium_ui import (start_buttons, premium_table_buttons,
+                         premium_page_buttons, plan_detail_text,
+                         plan_detail_buttons, PLANS_BY_DAYS)
 from pyrogram.errors.exceptions.bad_request_400 import MediaEmpty, PhotoInvalidDimensions, WebpageMediaEmpty
 from database.refer import referdb
 from database.users_chats_db import db
@@ -105,8 +108,8 @@ async def pm_text(client, message):
                 text=script.PM_SEARCH_DISABLED_TXT.format(user),
                 reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("📝 এখানে রিকোয়েস্ট করুন ", url=GRP_LNK)]])
             )
-            await client.send_message(
-                chat_id=LOG_CHANNEL,
+            await safe_channel_send(
+                client, LOG_CHANNEL,
                 text=script.PM_LOG_TXT.format(user, user_id, content)
             )
     except Exception:
@@ -321,11 +324,11 @@ async def next_page(client, query):
             timedelta(hours=curr_time.hour, minutes=curr_time.minute, seconds=(
                 curr_time.second+(curr_time.microsecond/1000000)))
         remaining_seconds = "{:.2f}".format(time_difference.total_seconds())
-        dreamx_title = clean_search_text(search)
+        movix_title = clean_search_text(search)
         cap = None
         try:
             if settings['imdb']:
-                cap = await get_cap(settings, remaining_seconds, files, query, total, dreamx_title, offset)
+                cap = await get_cap(settings, remaining_seconds, files, query, total, movix_title, offset)
                 if query.message.caption:
                     try:
                         await query.message.edit_caption(caption=cap, reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
@@ -339,7 +342,7 @@ async def next_page(client, query):
                     except (MessageNotModified, MessageIdInvalid):
                         pass
             else:
-                cap = await get_cap(settings, remaining_seconds, files, query, total, dreamx_title, offset+1)
+                cap = await get_cap(settings, remaining_seconds, files, query, total, movix_title, offset+1)
                 await query.message.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn), link_preview_options=LinkPreviewOptions(is_disabled=True), parse_mode=enums.ParseMode.HTML)
         except (MessageNotModified, MessageIdInvalid):
             pass
@@ -365,7 +368,7 @@ def _movie_req_button(title, typed, user_id, chat_id, chat_title):
         "chat_id": chat_id,
         "chat_title": chat_title,
     }
-    return InlineKeyboardButton("🎬 এই মুভির রিকোয়েস্ট করুন", callback_data=f"movreq#{rid}")
+    return InlineKeyboardButton("🎬 রিকোয়েস্ট করুন", callback_data=f"movreq#{rid}")
 
 
 async def _delete_after(msg, delay):
@@ -486,7 +489,7 @@ async def advantage_spoll_choker(client, query):
         reqstr = await client.get_users(reqstr1)
         if NO_RESULTS_MSG:
             try:
-                await client.send_message(chat_id=BIN_CHANNEL, text=script.NORSLTS.format(reqstr.id, reqstr.mention, movie))
+                await safe_channel_send(client, BIN_CHANNEL, text=script.NORSLTS.format(reqstr.id, reqstr.mention, movie))
             except Exception as e:
                 logger.error("Error In Spol: %s — Make Sure Bot Admin BIN CHANNEL", e)
         orig = query.message.reply_to_message
@@ -641,8 +644,8 @@ async def filter_qualities_cb_handler(client: Client, query: CallbackQuery):
             timedelta(hours=curr_time.hour, minutes=curr_time.minute, seconds=(
                 curr_time.second+(curr_time.microsecond/1000000)))
         remaining_seconds = "{:.2f}".format(time_difference.total_seconds())
-        dreamx_title = clean_search_text(search)
-        cap = await get_cap(settings, remaining_seconds, files, query, total_results, dreamx_title, offset=1)
+        movix_title = clean_search_text(search)
+        cap = await get_cap(settings, remaining_seconds, files, query, total_results, movix_title, offset=1)
         try:
             await query.message.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn), link_preview_options=LinkPreviewOptions(is_disabled=True), parse_mode=enums.ParseMode.HTML)
         except (MessageNotModified, MessageIdInvalid):
@@ -795,8 +798,8 @@ async def filter_languages_cb_handler(client: Client, query: CallbackQuery):
             timedelta(hours=curr_time.hour, minutes=curr_time.minute, seconds=(
                 curr_time.second+(curr_time.microsecond/1000000)))
         remaining_seconds = "{:.2f}".format(time_difference.total_seconds())
-        dreamx_title = clean_search_text(search)
-        cap = await get_cap(settings, remaining_seconds, files, query, total_results, dreamx_title, offset=1)
+        movix_title = clean_search_text(search)
+        cap = await get_cap(settings, remaining_seconds, files, query, total_results, movix_title, offset=1)
         try:
             await query.message.edit_text(text=cap, reply_markup=InlineKeyboardMarkup(btn), link_preview_options=LinkPreviewOptions(is_disabled=True), parse_mode=enums.ParseMode.HTML)
         except (MessageNotModified, MessageIdInvalid):
@@ -929,8 +932,8 @@ async def filter_seasons_cb_handler(client: Client, query: CallbackQuery):
     if not settings.get("button"):
         time_difference = datetime.now(TZ) - start_t
         remaining_seconds = f"{time_difference.total_seconds():.2f}"
-        dreamx_title = clean_search_text(search_final)
-        cap = await get_cap(settings, remaining_seconds, files, query, total_results, dreamx_title, offset=1)
+        movix_title = clean_search_text(search_final)
+        cap = await get_cap(settings, remaining_seconds, files, query, total_results, movix_title, offset=1)
         try:
             await query.message.edit_text(
                 text=cap,
@@ -947,9 +950,8 @@ async def filter_seasons_cb_handler(client: Client, query: CallbackQuery):
     await query.answer()
 
 
-@Client.on_callback_query(group=10)
-async def cb_handler(client: Client, query: CallbackQuery):
-    DreamxData = query.data
+async def _cb_handler_impl(client: Client, query: CallbackQuery):
+    MovixData = query.data
     if query.data == "close_data":
         try:
             user = query.message.reply_to_message.from_user.id
@@ -1144,7 +1146,10 @@ async def cb_handler(client: Client, query: CallbackQuery):
         ]]
         if query.from_user.id in ADMINS:
             reply_markup = InlineKeyboardMarkup(btn)
-            await query.message.edit_reply_markup(reply_markup)
+            try:
+                await query.message.edit_reply_markup(reply_markup)
+            except Exception:
+                pass
             await query.answer("এখানে অপশনগুলো আছে!")
         else:
             await query.answer("আপনার এটি করার যথেষ্ট অধিকার নেই!", show_alert=True)
@@ -1194,7 +1199,34 @@ async def cb_handler(client: Client, query: CallbackQuery):
             }
         }
         cfg = status_configs[key]
-        user = await client.get_users(int(from_user))
+        # --- ডিসিশন বার্তা ব্যবহারকারীর কাছে পৌঁছানোই মূল কাজ ---
+        # তথ্যের উৎস: আগে Mongo-র pending রিকোয়েস্ট রেকর্ড (রিস্টার্টেও থাকে),
+        # না পেলে রিকোয়েস্ট মেসেজের লেখা থেকে। কোনো ধাপ ব্যর্থ হলেও PM যাবে।
+        _req_title = ""
+        _title_key = None
+        try:
+            _doc = await db.get_latest_pending_movie_request(int(from_user))
+            if _doc:
+                _req_title = str(_doc.get("title") or "")
+                _title_key = _doc.get("title_key")
+        except Exception:
+            logger.exception("Decision: Mongo থেকে রিকোয়েস্ট পড়া যায়নি")
+        _msg_text = query.message.text or query.message.caption or ""
+        if not _req_title:
+            _req_content = extract_request_content(_msg_text)
+            _lines = [ln.strip() for ln in str(_req_content).split("\n") if ln.strip()]
+            _req_title = _lines[0] if _lines else str(_req_content)
+            if "📝" in _req_title and ":" in _req_title:
+                _req_title = _req_title.split(":", 1)[1].strip()
+            _req_title = re.sub(r"<[^>]+>", "", _req_title).strip()
+        if not _title_key and _req_title:
+            _title_key = re.sub(r"\s+", " ", _req_title.lower()).strip()
+        _req_time = datetime.now(TZ).strftime("%d %b %Y, %I:%M %p")
+        try:
+            user = await client.get_users(int(from_user))
+            _mention = user.mention
+        except Exception:
+            _mention = f'<a href="tg://user?id={from_user}">বন্ধু</a>'
         btn = [[InlineKeyboardButton(cfg["btn_text"], callback_data=f'{cfg["alert_key"]}#{from_user}')]]
         btn2 = [[
             InlineKeyboardButton('চ্যানেলে জয়েন করুন', url=UPDATE_CHNL_LNK),
@@ -1202,37 +1234,44 @@ async def cb_handler(client: Client, query: CallbackQuery):
         ]]
         if cfg["search"]:
             btn2.append([InlineKeyboardButton("🔍 এখানে সার্চ করুন 🔎", url=GRP_LNK)])
-            
-        content = query.message.text
-        await query.message.edit_text(f"<b><strike>{content}</strike></b>")
-        await query.message.edit_reply_markup(InlineKeyboardMarkup(btn))
-        await query.answer(cfg["answer"])
-        
-        req_content = extract_request_content(query.message.text)
-        _req_lines = [ln.strip() for ln in str(req_content).split("\n") if ln.strip()]
-        _req_title = _req_lines[0] if _req_lines else str(req_content)
-        if "📝" in _req_title and ":" in _req_title:
-            _req_title = _req_title.split(":", 1)[1].strip()
-        _req_title = re.sub(r"<[^>]+>", "", _req_title).strip()
-        _req_time = ""
-        for _ln in _req_lines:
-            if ("সময়" in _ln or "Time" in _ln) and ":" in _ln:
-                _req_time = re.sub(r"<[^>]+>", "", _ln.split(":", 1)[1]).strip()
-                break
-        if not _req_time:
-            _req_time = datetime.now(TZ).strftime("%d %b %Y, %I:%M %p")
+        # রিকোয়েস্ট মেসেজে দাগ টানা (HTML escape ছাড়া করলে parse error-এ
+        # পুরো হ্যান্ডলার মরে যেত আর ডিসিশন ব্যবহারকারীর কাছে যেত না)
+        try:
+            import html as _html
+            _struck = "<b><strike>" + _html.escape(_msg_text[:3900]) + "</strike></b>"
+            await query.message.edit_text(_struck, reply_markup=InlineKeyboardMarkup(btn))
+        except Exception:
+            try:
+                await query.message.edit_reply_markup(InlineKeyboardMarkup(btn))
+            except Exception:
+                pass
+        # Mongo-তে স্ট্যাটাস সেভ — pending থেকে মুক্তি, আবার রিকোয়েস্ট করা যাবে
+        if _title_key:
+            try:
+                await db.set_movie_request_status(int(from_user), _title_key, key)
+            except Exception:
+                logger.exception("Decision: স্ট্যাটাস সেভ করা যায়নি")
+        _pm_text = cfg["pm"].format(mention=_mention, content=_req_title, time=_req_time)
+        _delivered = False
         try:
             await client.send_message(
-                chat_id=int(from_user),
-                text=cfg["pm"].format(mention=user.mention, content=_req_title, time=_req_time),
-                reply_markup=InlineKeyboardMarkup(btn2)
-            )
-        except UserIsBlocked:
-            await client.send_message(
-                chat_id=int(SUPPORT_CHAT_ID),
-                text=cfg["sup"].format(mention=user.mention, content=_req_title, time=_req_time),
-                reply_markup=InlineKeyboardMarkup(btn2)
-            )
+                chat_id=int(from_user), text=_pm_text,
+                reply_markup=InlineKeyboardMarkup(btn2))
+            _delivered = True
+        except Exception as e:
+            logger.warning("Decision PM পাঠানো যায়নি (%s): %s", from_user, e)
+        if not _delivered and valid_channel_id(SUPPORT_CHAT_ID):
+            try:
+                await client.send_message(
+                    chat_id=int(SUPPORT_CHAT_ID),
+                    text=cfg["sup"].format(mention=_mention, content=_req_title, time=_req_time),
+                    reply_markup=InlineKeyboardMarkup(btn2))
+                _delivered = True
+            except Exception:
+                logger.exception("Decision: সাপোর্ট গ্রুপেও পাঠানো যায়নি")
+        await query.answer(
+            cfg["answer"] if _delivered else "স্ট্যাটাস সেট হয়েছে, কিন্তু ব্যবহারকারীকে বার্তা পাঠানো যায়নি (ব্লক করা থাকতে পারে)।",
+            show_alert=not _delivered)
 
     elif query.data.split("#")[0] in ["alalert", "upalert", "unalert", "hnalert", "nralert", "wsalert"]:
         ident, from_user = query.data.split("#")
@@ -1251,28 +1290,30 @@ async def cb_handler(client: Client, query: CallbackQuery):
         else:
             await query.answer("আপনার এটি দেখার অনুমতি নেই ❌", show_alert=True)
 
-    elif DreamxData.startswith("generate_stream_link"):
-        _, file_id = DreamxData.split(":")
+    elif MovixData.startswith("generate_stream_link"):
+        _, file_id = MovixData.split(":")
+        if not valid_channel_id(BIN_CHANNEL):
+            return await query.answer("⚠️ স্ট্রিম সার্ভার এখনো সেট করা হয়নি (BIN_CHANNEL)। অ্যাডমিনকে জানান।", show_alert=True)
         try:
             user_id = query.from_user.id
             username = query.from_user.mention
             log_msg = await client.send_cached_media(chat_id=BIN_CHANNEL, file_id=file_id,)
             fileName = quote_plus(get_name(log_msg))
-            dreamx_stream = f"{URL}watch/{str(log_msg.id)}/{quote_plus(get_name(log_msg))}?hash={get_hash(log_msg)}"
-            dreamx_download = f"{URL}{str(log_msg.id)}/{quote_plus(get_name(log_msg))}?hash={get_hash(log_msg)}&d=1"
+            movix_stream = f"{URL}watch/{str(log_msg.id)}/{quote_plus(get_name(log_msg))}?hash={get_hash(log_msg)}"
+            movix_download = f"{URL}{str(log_msg.id)}/{quote_plus(get_name(log_msg))}?hash={get_hash(log_msg)}&d=1"
             await query.answer(MSG_ALRT)
             await asyncio.sleep(1)
             await log_msg.reply_text(
                 text=f"•• ʟɪɴᴋ ɢᴇɴᴇʀᴀᴛᴇᴅ ꜰᴏʀ ɪᴅ #{user_id} \n•• ᴜꜱᴇʀɴᴀᴍᴇ : {username} \n\n•• ᖴᎥᒪᗴ Nᗩᗰᗴ : {fileName}",
                 link_preview_options=LinkPreviewOptions(is_disabled=True),
-                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚀 দ্রুত ডাউনলোড 🚀", url=dreamx_download),  # we download Link
-                                                    InlineKeyboardButton('🖥️ অনলাইনে দেখুন 🖥️', url=dreamx_stream)]])  # web stream Link
+                reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("🚀 দ্রুত ডাউনলোড 🚀", url=movix_download),  # we download Link
+                                                    InlineKeyboardButton('🖥️ অনলাইনে দেখুন 🖥️', url=movix_stream)]])  # web stream Link
             )
-            dreamcinezone = await query.edit_message_reply_markup(
+            movixuniverse = await query.edit_message_reply_markup(
                 reply_markup=InlineKeyboardMarkup([
                     [
-                        InlineKeyboardButton("🚀 দ্রুত ডাউনলোড 🚀", url=dreamx_download),
-                        InlineKeyboardButton('🖥️ অনলাইনে দেখুন 🖥️', url=dreamx_stream)
+                        InlineKeyboardButton("🚀 দ্রুত ডাউনলোড 🚀", url=movix_download),
+                        InlineKeyboardButton('🖥️ অনলাইনে দেখুন 🖥️', url=movix_stream)
                     ],
                     [
                         InlineKeyboardButton('📌 আপডেট চ্যানেলে জয়েন করুন 📌', url=UPDATE_CHNL_LNK)
@@ -1280,7 +1321,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
                 ])
             )
             await asyncio.sleep(DELETE_TIME)
-            await dreamcinezone.delete()
+            await movixuniverse.delete()
             return
         except Exception as e:
             logger.error("Callback error: %s", e)
@@ -1290,7 +1331,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
 
     elif query.data == "prestream":
         await query.answer(text=script.PRE_STREAM_ALERT, show_alert=True)
-        dreamcinezone = await client.send_photo(
+        movixuniverse = await client.send_photo(
             chat_id=query.message.chat.id,
             photo="https://i.ibb.co/whf8xF7j/photo-2025-07-26-10-42-46-7531339305176793100.jpg",
             caption=script.PRE_STREAM,
@@ -1299,18 +1340,10 @@ async def cb_handler(client: Client, query: CallbackQuery):
             ])
         )
         await asyncio.sleep(DELETE_TIME)
-        await dreamcinezone.delete()
+        await movixuniverse.delete()
 
     elif query.data == "start":
-        buttons = [[
-                    InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url=f'https://t.me/{temp.U_NAME}?start=premium')
-                ],[
-                    InlineKeyboardButton(' সাহায্য 📢', callback_data='help'),
-                    InlineKeyboardButton(' সম্পর্কে 📖', callback_data='about')
-                ],[
-                    InlineKeyboardButton('রেফার করুন 🤝', callback_data="reffff"),
-                     InlineKeyboardButton('আপগ্রেড 🎟', callback_data="premium_info"),
-                ]]
+        buttons = start_buttons(temp.U_NAME, UPDATE_CHNL_LNK)
         reply_markup = InlineKeyboardMarkup(buttons)
         current_time = datetime.now(TZ)
         curr_time = current_time.hour
@@ -1351,17 +1384,13 @@ async def cb_handler(client: Client, query: CallbackQuery):
                 InlineKeyboardButton('⇍ পেছনে ⇏', callback_data='about')
             ]]
         reply_markup = InlineKeyboardMarkup(buttons)
-        await query.message.edit_text(text="● ◌ ◌")
-        await query.message.edit_text(text="● ● ◌")
-        await query.message.edit_text(text="● ● ●")
-        reply_markup = InlineKeyboardMarkup(buttons)
         await client.edit_message_media(
             query.message.chat.id,
             query.message.id,
             InputMediaPhoto('https://graph.org/file/99eebf5dbe8a134f548e0.jpg')
         )
         await query.message.edit_text(
-            text=script.DREAMXBOTZ_DONATION.format(query.from_user.mention, QR_CODE, OWNER_UPI_ID),
+            text=script.MOVIXUNIVERSE_DONATION.format(query.from_user.mention, QR_CODE, OWNER_UPI_ID),
             reply_markup=reply_markup,
             parse_mode=enums.ParseMode.HTML
         )
@@ -1430,7 +1459,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
 
     elif query.data == "source":
         buttons = [[
-            InlineKeyboardButton('ᴅʀᴇᴀᴍxʙᴏᴛᴢ 📜', url='https://github.com/DreamXBotz/Auto_Filter_Bot.git'),
+            InlineKeyboardButton('ᴅʀᴇᴀᴍxʙᴏᴛᴢ 📜', url='https://github.com/mizanur211053/Movixuniverse-Bot-V2'),
             InlineKeyboardButton('⇋ পেছনে ⇋', callback_data='about')
         ]]
         reply_markup = InlineKeyboardMarkup(buttons)
@@ -1456,13 +1485,11 @@ async def cb_handler(client: Client, query: CallbackQuery):
 
     elif query.data == "premium_info":
         try:
-            btn = [[
-                InlineKeyboardButton('• প্রিমিয়াম কিনুন •', callback_data='buy_info'),
+            btn = premium_table_buttons() + [[
+                InlineKeyboardButton('🤝 বন্ধুদের রেফার করুন', callback_data='reffff'),
+                InlineKeyboardButton('🎁 ফ্রি ট্রায়াল', callback_data='give_trial')
             ],[
-                InlineKeyboardButton('• বন্ধুদের রেফার করুন', callback_data='reffff'),
-                InlineKeyboardButton('ফ্রি ট্রায়াল •', callback_data='give_trial')
-            ],[
-                InlineKeyboardButton('⇋ হোমে ফিরে যান ⇋', callback_data='start')
+                InlineKeyboardButton('🏠 হোমে ফিরে যান', callback_data='start')
             ]]
             reply_markup = InlineKeyboardMarkup(btn)
             await client.edit_message_media(
@@ -1477,11 +1504,8 @@ async def cb_handler(client: Client, query: CallbackQuery):
 
     elif query.data == "buy_info":
         try:
-            btn = [[
-                InlineKeyboardButton('স্টার', callback_data='star_info'),
-                InlineKeyboardButton('বিকাশ/নগদ', callback_data='upi_info')
-            ],[
-                InlineKeyboardButton('⇋ প্রিমিয়ামে ফিরে যান ⇋', callback_data='premium_info')
+            btn = premium_page_buttons(OWNER_LNK, OWNER_UPI_ID) + [[
+                InlineKeyboardButton('🔙 প্রিমিয়ামে ফিরে যান', callback_data='premium_info')
             ]]
             reply_markup = InlineKeyboardMarkup(btn)
             await client.edit_message_media(
@@ -1529,6 +1553,36 @@ async def cb_handler(client: Client, query: CallbackQuery):
             logger.exception("Exception in 'star' callback")
 
 
+    elif query.data == "plan_head":
+        return await query.answer("পছন্দের প্ল্যানের সারিতে ক্লিক করুন 👇", show_alert=True)
+
+    elif query.data == "search_hint":
+        return await query.answer(
+            "🎬 মুভির নাম লিখে পাঠান, যেমন: Toofan 2024", show_alert=True)
+
+    elif query.data.startswith("plan_") and query.data[5:].isdigit():
+        days = int(query.data[5:])
+        if days not in PLANS_BY_DAYS:
+            return await query.answer("এই প্ল্যানটি পাওয়া যাচ্ছে না।", show_alert=True)
+        try:
+            await client.edit_message_media(
+                chat_id=query.message.chat.id,
+                message_id=query.message.id,
+                media=InputMediaPhoto(
+                    media=SUBSCRIPTION,
+                    caption=plan_detail_text(days),
+                    parse_mode=enums.ParseMode.HTML),
+                reply_markup=InlineKeyboardMarkup(plan_detail_buttons(days))
+            )
+        except Exception:
+            try:
+                await query.message.edit_text(
+                    text=plan_detail_text(days),
+                    reply_markup=InlineKeyboardMarkup(plan_detail_buttons(days)),
+                    parse_mode=enums.ParseMode.HTML)
+            except Exception:
+                logger.exception("Exception in 'plan detail' callback")
+
     elif query.data.startswith("grp_pm"):
         _, grp_id = query.data.split("#")
         user_id = query.from_user.id if query.from_user else None
@@ -1536,8 +1590,8 @@ async def cb_handler(client: Client, query: CallbackQuery):
             return await query.answer(script.NT_ADMIN_ALRT_TXT, show_alert=True)
 
         btn = await group_setting_buttons(int(grp_id))
-        dreamx = await client.get_chat(int(grp_id))
-        await query.message.edit(text=await get_settings_text(grp_id, dreamx.title), reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
+        movix = await client.get_chat(int(grp_id))
+        await query.message.edit(text=await get_settings_text(grp_id, movix.title), reply_markup=InlineKeyboardMarkup(btn), parse_mode=enums.ParseMode.HTML)
 
 
     elif query.data.startswith("setgs"):
@@ -1558,6 +1612,25 @@ async def cb_handler(client: Client, query: CallbackQuery):
             reply_markup = InlineKeyboardMarkup(btn)
             await query.message.edit_reply_markup(reply_markup)
     await query.answer(MSG_ALRT)
+
+
+@Client.on_callback_query(group=10)
+async def cb_handler(client: Client, query: CallbackQuery):
+    """সব callback-এর সুরক্ষা মোড়ক: একই পেজে ডবল-ক্লিক (MessageNotModified)
+    বা যেকোনো অপ্রত্যাশিত এররে হ্যান্ডলার মরবে না, ব্যবহারকারী উত্তর পাবেন।"""
+    try:
+        await _cb_handler_impl(client, query)
+    except MessageNotModified:
+        try:
+            await query.answer()
+        except Exception:
+            pass
+    except Exception:
+        logger.exception("cb_handler error (data=%s)", getattr(query, "data", None))
+        try:
+            await query.answer("⚠️ কিছু একটা সমস্যা হয়েছে, আবার চেষ্টা করুন।", show_alert=True)
+        except Exception:
+            pass
 
 
 async def auto_filter(client, msg, spoll=False):
@@ -1863,12 +1936,15 @@ async def advantage_spell_chok(client, message):
     search = message.text
     user = message.from_user.id if message.from_user else 0
     google = quote_plus(search)
-    buttons = [[InlineKeyboardButton(
-        "🔍 গুগলে বানান যাচাই করুন 🔍", url=f"https://www.google.com/search?q={google}")]]
-    buttons.append([_movie_req_button(
+    buttons = [[_movie_req_button(
         search, search, user,
         message.chat.id,
-        message.chat.title if message.chat else None)])
+        message.chat.title if message.chat else None)]]
+    buttons.append([
+        InlineKeyboardButton("🔍 বানান যাচাই",
+                             url=f"https://www.google.com/search?q={google}"),
+        InlineKeyboardButton("🏠 হোম", callback_data="start"),
+    ])
     mention = message.from_user.mention if message.from_user else ""
     d = await message.reply_text(text=script.CUDNT_FND.format(mention), reply_markup=InlineKeyboardMarkup(buttons))
     asyncio.create_task(_delete_after(d, DELETE_TIME))

@@ -4,6 +4,7 @@ from asyncio import sleep
 from datetime import datetime
 from database.users_chats_db import db
 from info import URL, PREMIUM_LOGS, PING_INTERVAL
+from utils import safe_channel_send
 from Script import script
 import aiohttp
 import asyncio
@@ -29,7 +30,7 @@ async def check_expired_premium(client):
                         chat_id=user_id,
                         text=script.PREMIUM_END_TEXT.format(user.mention)
                     )
-                    await client.send_message(PREMIUM_LOGS, text=f"<b>#Premium_Expire\n\nUser name: {user.mention}\nUser id: <code>{user_id}</code>")
+                    await safe_channel_send(client, PREMIUM_LOGS, text=f"<b>#Premium_Expire\n\nUser name: {user.mention}\nUser id: <code>{user_id}</code>")
                 except Exception as e:
                     if "CHAT_ID_INVALID" in str(e) or "UserIsBlocked" in str(e) or "PEER_ID_INVALID" in str(e):
                         logger.info("Premium expire notification: User %s has invalid chat or blocked the bot.", user_id)

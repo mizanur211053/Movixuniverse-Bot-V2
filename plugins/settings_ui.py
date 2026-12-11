@@ -4,7 +4,7 @@ from pyrogram import Client, filters, enums
 from pyrogram.types import LinkPreviewOptions, InlineKeyboardMarkup, InlineKeyboardButton
 from pyrogram.errors import MessageNotModified, FloodWait
 from info import IS_VERIFY, LOG_CHANNEL, CUSTOM_FILE_CAPTION
-from utils import get_settings, save_group_settings, delete_group_setting, is_check_admin
+from utils import safe_channel_send, get_settings, save_group_settings, delete_group_setting, is_check_admin
 from database.users_chats_db import db
 
 logger = logging.getLogger(__name__)
@@ -289,7 +289,7 @@ async def change_log(client, query):
         pass
     await save_group_settings(int(grp_id), 'log', int(log_msg.text))
     try: 
-        await client.send_message(LOG_CHANNEL, f"#Set_Log_Channel\n\nগ্রুপের নাম : {chat.title}\n\nগ্রুপ আইডি: {grp_id}\nআমন্ত্রণ লিংক : {invite_link}\n\nআপডেট করেছেন : {query.from_user.username or query.from_user.mention}")
+        await safe_channel_send(client, LOG_CHANNEL, f"#Set_Log_Channel\n\nগ্রুপের নাম : {chat.title}\n\nগ্রুপ আইডি: {grp_id}\nআমন্ত্রণ লিংক : {invite_link}\n\nআপডেট করেছেন : {query.from_user.username or query.from_user.mention}")
     except Exception as e:
         logger.error(e)
     btn = [
@@ -350,7 +350,7 @@ async def change_caption(client, query):
     await caption_msg.delete()
     await save_group_settings(int(grp_id), 'caption', caption_msg.text)
     try: 
-        await client.send_message(LOG_CHANNEL, f"#Set_Caption\n\nগ্রুপের নাম : {title}\n\nগ্রুপ আইডি: {grp_id}\nআমন্ত্রণ লিংক : {invite_link}\n\nআপডেট করেছেন : {query.from_user.username or query.from_user.mention}")
+        await safe_channel_send(client, LOG_CHANNEL, f"#Set_Caption\n\nগ্রুপের নাম : {title}\n\nগ্রুপ আইডি: {grp_id}\nআমন্ত্রণ লিংক : {invite_link}\n\nআপডেট করেছেন : {query.from_user.username or query.from_user.mention}")
     except Exception as e:
         logger.error(e)
     btn = [
@@ -503,7 +503,7 @@ async def set_shortener(client, query):
     invite_link = await get_invite_link(client, grp_id)
     log_message = f"#New_Shortner_Set\n\n শর্টনার নম্বর - {shortner_num}\nগ্রুপ লিংক - `{invite_link}`\n\nগ্রুপ আইডি : `{grp_id}`\nযোগ করেছেন - `{user_id}`\nশর্টনার সাইট - {url_msg.text}\nশর্টনার API - `{masked_key}`"
     try: 
-        await client.send_message(LOG_CHANNEL, log_message, link_preview_options=LinkPreviewOptions(is_disabled=True))
+        await safe_channel_send(client, LOG_CHANNEL, log_message, link_preview_options=LinkPreviewOptions(is_disabled=True))
     except Exception as e:
         logger.error(e)
 
@@ -638,7 +638,7 @@ async def set_time(client, query):
     invite_link = await get_invite_link(client, grp_id)
     log_message = f"#New_Time_Set\n\n সময় নম্বর - {time_num}\nগ্রুপ লিংক - `{invite_link}`\n\nগ্রুপ আইডি : `{grp_id}`\nযোগ করেছেন - `{user_id}`\nসময় - {time_msg.text}"
     try:
-        await client.send_message(LOG_CHANNEL, log_message, link_preview_options=LinkPreviewOptions(is_disabled=True))
+        await safe_channel_send(client, LOG_CHANNEL, log_message, link_preview_options=LinkPreviewOptions(is_disabled=True))
     except Exception as e:
         logger.error(e)
 
@@ -753,7 +753,7 @@ async def set_tutorial(client, query):
     invite_link = await get_invite_link(client, grp_id)
     log_message = f"#New_Tutorial_Set\n\n টিউটোরিয়াল নম্বর - {tutorial_num}\nগ্রুপ লিংক - `{invite_link}`\n\nগ্রুপ আইডি : `{grp_id}`\nযোগ করেছেন - `{user_id}`\nটিউটোরিয়াল - {tutorial_msg.text}"
     try:
-        await client.send_message(LOG_CHANNEL, log_message, link_preview_options=LinkPreviewOptions(is_disabled=True))
+        await safe_channel_send(client, LOG_CHANNEL, log_message, link_preview_options=LinkPreviewOptions(is_disabled=True))
     except Exception as e:
         logger.error(e)
 

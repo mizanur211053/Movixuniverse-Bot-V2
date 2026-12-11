@@ -9,7 +9,7 @@ from pyrogram.errors import ChatAdminRequired
 from info import ADMINS, MULTIPLE_DB, LOG_CHANNEL, OWNER_LNK, MELCOW_PHOTO
 from database.users_chats_db import db
 from database.ia_filterdb import Media, Media2, db as db_stats, db2 as db2_stats, client as mongo_client, client2 as mongo_client2
-from utils import get_size, temp, get_settings, get_readable_time
+from utils import safe_channel_send, get_size, temp, get_settings, get_readable_time
 from Script import script
 from bot import botStartTime
 
@@ -19,12 +19,12 @@ logger = logging.getLogger(__name__)
 
 @Client.on_message(filters.new_chat_members & filters.group)
 async def save_group(client, message):
-    dreamx_check = [u.id for u in message.new_chat_members]
-    if temp.ME in dreamx_check:
+    movix_check = [u.id for u in message.new_chat_members]
+    if temp.ME in movix_check:
         if not await db.get_chat(message.chat.id):
             total=await client.get_chat_members_count(message.chat.id)
-            dreamx_botz = message.from_user.mention if message.from_user else "Anonymous" 
-            await client.send_message(LOG_CHANNEL, script.LOG_TEXT_G.format(message.chat.title, message.chat.id, total, dreamx_botz))       
+            movix_botz = message.from_user.mention if message.from_user else "Anonymous" 
+            await safe_channel_send(client, LOG_CHANNEL, script.LOG_TEXT_G.format(message.chat.title, message.chat.id, total, movix_botz))       
             await db.add_chat(message.chat.id, message.chat.title)
         if message.chat.id in temp.BANNED_CHATS:
 
@@ -302,7 +302,7 @@ async def unban_a_user(client, message):
     
 @Client.on_message(filters.command('users') & filters.user(ADMINS))
 async def list_users(client, message):
-    dreamxbotz = await message.reply('ব্যবহারকারীদের তালিকা আনা হচ্ছে')
+    movixuniverse = await message.reply('ব্যবহারকারীদের তালিকা আনা হচ্ছে')
     users = await db.get_all_users()
     out = "ডাটাবেসে সংরক্ষিত ব্যবহারকারীরা হলেন:\n\n"
     async for user in users:
@@ -311,7 +311,7 @@ async def list_users(client, message):
             out += '( ব্যান করা ব্যবহারকারী )'
         out += '\n'
     try:
-        await dreamxbotz.edit_text(out)
+        await movixuniverse.edit_text(out)
     except MessageTooLong:
         with open('users.txt', 'w+', encoding='utf-8') as outfile:
             outfile.write(out)
@@ -319,7 +319,7 @@ async def list_users(client, message):
 
 @Client.on_message(filters.command('chats') & filters.user(ADMINS))
 async def list_chats(client, message):
-    dreamxbotz = await message.reply('চ্যাটের তালিকা আনা হচ্ছে')
+    movixuniverse = await message.reply('চ্যাটের তালিকা আনা হচ্ছে')
     chats = await db.get_all_chats()
     out = "ডাটাবেসে সংরক্ষিত চ্যাটগুলো হলো:\n\n"
     async for chat in chats:
@@ -328,7 +328,7 @@ async def list_chats(client, message):
             out += '( নিষ্ক্রিয় চ্যাট )'
         out += '\n'
     try:
-        await dreamxbotz.edit_text(out)
+        await movixuniverse.edit_text(out)
     except MessageTooLong:
         with open('chats.txt', 'w+', encoding='utf-8') as outfile:
             outfile.write(out)

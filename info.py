@@ -49,26 +49,38 @@ ADMINS = [int(admin) if id_pattern.search(admin) else admin for admin in environ
 # Channels to auto-index files from (Bot must be an admin in these channels)
 CHANNELS = [int(ch) if id_pattern.search(ch) else ch for ch in environ.get('CHANNELS', '').split()]
 
-# Logging & Storage Channels
-LOG_CHANNEL = int(environ.get('LOG_CHANNEL', '-100'))            # General activity & error logs
-BIN_CHANNEL = int(environ.get('BIN_CHANNEL', '-100'))            # File storage / binary cache channel
-PREMIUM_LOGS = int(environ.get('PREMIUM_LOGS', '-100'))          # Premium subscription logs
-DELETE_CHANNELS = [int(dch) if id_pattern.search(dch) else dch for dch in environ.get('DELETE_CHANNELS', '-100').split()]
+def _env_channel_id(name):
+    """env থেকে চ্যানেল ID; খালি/0/-100/ভুল হলে None (সেট করা নেই)।"""
+    raw = (environ.get(name) or '').strip()
+    if not raw or not id_pattern.search(raw):
+        return None
+    cid = int(raw)
+    return cid if cid not in (0, -100) else None
+
+
+# Logging & Storage Channels (সেট না থাকলে None — কোড guard দিয়ে সামলায়)
+LOG_CHANNEL = _env_channel_id('LOG_CHANNEL')
+BIN_CHANNEL = _env_channel_id('BIN_CHANNEL')
+PREMIUM_LOGS = _env_channel_id('PREMIUM_LOGS')
+DELETE_CHANNELS = [int(dch) for dch in environ.get('DELETE_CHANNELS', '').split()
+                   if id_pattern.search(dch) and int(dch) not in (0, -100)]
 
 # Support Group & Request Channel
-support_chat_id = environ.get('SUPPORT_CHAT_ID', '-100')
-SUPPORT_CHAT_ID = int(support_chat_id) if support_chat_id and id_pattern.search(support_chat_id) else None
-SUPPORT_CHAT = environ.get('SUPPORT_CHAT', 'https://t.me/movixuniverse_group')
+SUPPORT_CHAT_ID = _env_channel_id('SUPPORT_CHAT_ID') or 0
+SUPPORT_CHAT = environ.get('SUPPORT_CHAT') or 'https://t.me/movixuniverse_group'
 
 reqst_channel = environ.get('REQST_CHANNEL_ID', '')
 REQST_CHANNEL = int(reqst_channel) if reqst_channel and id_pattern.search(reqst_channel) else None
-INDEX_REQ_CHANNEL = int(environ.get('INDEX_REQ_CHANNEL', LOG_CHANNEL))
+INDEX_REQ_CHANNEL = _env_channel_id('INDEX_REQ_CHANNEL') or LOG_CHANNEL
 
 # Force Subscription Channels (Users must join these before using the bot)
-auth_req_channels = environ.get("AUTH_REQ_CHANNELS", "-100")
-auth_channels = environ.get("AUTH_CHANNELS", "-100")
-AUTH_REQ_CHANNELS = [int(ch) for ch in auth_req_channels.split() if ch and id_pattern.match(ch)]
-AUTH_CHANNELS = [int(ch) for ch in auth_channels.split() if ch and id_pattern.match(ch)]
+def _env_channel_list(name):
+    return [int(ch) for ch in environ.get(name, '').split()
+            if ch and id_pattern.match(ch) and int(ch) not in (0, -100)]
+
+
+AUTH_REQ_CHANNELS = _env_channel_list("AUTH_REQ_CHANNELS")
+AUTH_CHANNELS = _env_channel_list("AUTH_CHANNELS")
 
 # User Access Lists
 auth_users = [int(user) if id_pattern.search(user) else user for user in environ.get('AUTH_USERS', '').split()]
@@ -76,9 +88,9 @@ AUTH_USERS = (auth_users + ADMINS) if auth_users else []
 PREMIUM_USER = [int(user) if id_pattern.search(user) else user for user in environ.get('PREMIUM_USER', '').split()]
 
 # Social & Community Links
-GRP_LNK = environ.get('GRP_LNK', 'https://t.me/movixuniverse_search_group')
-OWNER_LNK = environ.get('OWNER_LNK', 'https://t.me/Mizanur_Rahman41')
-UPDATE_CHNL_LNK = environ.get('UPDATE_CHNL_LNK', 'https://t.me/Movixuniverse')
+GRP_LNK = environ.get('GRP_LNK') or 'https://t.me/movixuniverse_search_group'
+OWNER_LNK = environ.get('OWNER_LNK') or 'https://t.me/Mizanur_Rahman41'
+UPDATE_CHNL_LNK = environ.get('UPDATE_CHNL_LNK') or 'https://t.me/MovixUniverse'
 
 
 # ==============================================================================
@@ -87,7 +99,7 @@ UPDATE_CHNL_LNK = environ.get('UPDATE_CHNL_LNK', 'https://t.me/Movixuniverse')
 # Primary MongoDB Connection URI & Database details
 DATABASE_URI = environ.get('DATABASE_URI', '')
 DATABASE_NAME = environ.get('DATABASE_NAME', 'Cluster0')
-COLLECTION_NAME = environ.get('COLLECTION_NAME', 'dreamcinezone_files')
+COLLECTION_NAME = environ.get('COLLECTION_NAME', 'movixuniverse_files')
 
 # Secondary MongoDB for multiple DB load balancing
 MULTIPLE_DB = is_enabled(os.environ.get('MULTIPLE_DB', "False"), False)
@@ -102,12 +114,12 @@ if not MULTIPLE_DB:
 # 4. BOT MEDIA & UI ASSETS
 # ==============================================================================
 # UI Banner & Poster Images
-PICS_URL = (environ.get('PICS_URL', 'https://i.postimg.cc/bvrvG7dx/IMG-20260603-064425-017.jpg')).split()
-PICS = (environ.get('PICS', 'https://i.postimg.cc/bvrvG7dx/IMG-20260603-064425-017.jpg')).split()
-NOR_IMG = environ.get("NOR_IMG", "https://graph.org/file/e20b5fdaf217252964202.jpg")
-MELCOW_PHOTO = environ.get("MELCOW_PHOTO", "https://i.postimg.cc/bvrvG7dx/IMG-20260603-064425-017.jpg")
-SPELL_IMG = environ.get("SPELL_IMG", "https://graph.org/file/13702ae26fb05df52667c.jpg")
-SUBSCRIPTION = environ.get('SUBSCRIPTION', 'https://graph.org/file/242b7f1b52743938d81f1.jpg')
+PICS_URL = (environ.get('PICS_URL') or 'https://i.postimg.cc/bvrvG7dx/IMG-20260603-064425-017.jpg').split()
+PICS = (environ.get('PICS') or 'https://i.postimg.cc/bvrvG7dx/IMG-20260603-064425-017.jpg').split()
+NOR_IMG = environ.get('NOR_IMG') or ( "https://graph.org/file/e20b5fdaf217252964202.jpg")
+MELCOW_PHOTO = environ.get('MELCOW_PHOTO') or ( "https://i.postimg.cc/bvrvG7dx/IMG-20260603-064425-017.jpg")
+SPELL_IMG = environ.get('SPELL_IMG') or ( "https://graph.org/file/13702ae26fb05df52667c.jpg")
+SUBSCRIPTION = environ.get('SUBSCRIPTION') or ( 'https://graph.org/file/242b7f1b52743938d81f1.jpg')
 FSUB_PICS = (environ.get('FSUB_PICS', 'https://graph.org/file/7478ff3eac37f4329c3d8.jpg https://graph.org/file/56b5deb73f3b132e2bb73.jpg')).split()
 
 # Timezone settings
@@ -181,8 +193,8 @@ BAD_WORDS = {
 # 6. MOVIE UPDATES & POSTER NOTIFICATIONS
 # ==============================================================================
 MOVIE_UPDATE_NOTIFICATION = is_enabled(environ.get('MOVIE_UPDATE_NOTIFICATION', "True"), True)
-MOVIE_UPDATE_CHANNEL = int(environ.get('MOVIE_UPDATE_CHANNEL', '-100'))
-DREAMXBOTZ_IMAGE_FETCH = is_enabled(environ.get('DREAMXBOTZ_IMAGE_FETCH', "False"), False)
+MOVIE_UPDATE_CHANNEL = _env_channel_id('MOVIE_UPDATE_CHANNEL')
+MOVIXUNIVERSE_IMAGE_FETCH = is_enabled(environ.get('MOVIXUNIVERSE_IMAGE_FETCH', "False"), False)
 LINK_PREVIEW = is_enabled(environ.get('LINK_PREVIEW', "False"), False)
 ABOVE_PREVIEW = is_enabled(environ.get('ABOVE_PREVIEW', "True"), True)
 
@@ -197,7 +209,7 @@ LANDSCAPE_POSTER = is_enabled(environ.get('LANDSCAPE_POSTER', "False"), False)
 # 7. SHORTENERS & VERIFICATION SYSTEM
 # ==============================================================================
 IS_VERIFY = is_enabled(environ.get('IS_VERIFY', 'True'), True)
-LOG_VR_CHANNEL = int(environ.get('LOG_VR_CHANNEL', '-100'))
+LOG_VR_CHANNEL = _env_channel_id('LOG_VR_CHANNEL')
 VERIFY_IMG = environ.get("VERIFY_IMG", "https://telegra.ph/file/9ecc5d6e4df5b83424896.jpg")
 
 # Tutorial Links

@@ -15,9 +15,9 @@ from info import MULTIPLE_DB, ON_HEROKU, LOG_STR, LOG_CHANNEL, PORT, TIMEZONE, T
 from utils import temp
 from Script import script
 from plugins import web_server, check_expired_premium, keep_alive
-from dreamxbotz.Bot import dreamxbotz
-from dreamxbotz.util.keepalive import ping_server
-from dreamxbotz.Bot.clients import initialize_clients
+from movixuniverse.Bot import movixuniverse
+from movixuniverse.util.keepalive import ping_server
+from movixuniverse.Bot.clients import initialize_clients
 from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = 500_000_000
@@ -76,12 +76,12 @@ def get_plugins_names(plugins_dir="plugins"):
         if file.name != "__init__.py"
     ]
 
-async def dreamxbotz_start():
-    logger.info('\n\nInitializing DreamxBotz')
-    dreamxbotz.loop = asyncio.get_running_loop()
-    await dreamxbotz.start()
-    bot_info = await dreamxbotz.get_me()
-    dreamxbotz.username = bot_info.username
+async def movixuniverse_start():
+    logger.info('\n\nInitializing Movixuniverse')
+    movixuniverse.loop = asyncio.get_running_loop()
+    await movixuniverse.start()
+    bot_info = await movixuniverse.get_me()
+    movixuniverse.username = bot_info.username
     await initialize_clients()
     plugins_names = get_plugins_names()
     if plugins_names:
@@ -107,8 +107,8 @@ async def dreamxbotz_start():
     temp.U_NAME = me.username
     temp.B_NAME = me.first_name
     temp.B_LINK = me.mention
-    dreamxbotz.username = '@' + me.username
-    asyncio.create_task(check_expired_premium(dreamxbotz))
+    movixuniverse.username = '@' + me.username
+    asyncio.create_task(check_expired_premium(movixuniverse))
     
     logger.info(f"{me.first_name} with Pyrogram v{__version__} (Layer {layer}) started on {me.username}.")
     logger.info(LOG_STR)
@@ -118,7 +118,7 @@ async def dreamxbotz_start():
     current_time = now.strftime("%I:%M:%S %p")
     if LOG_CHANNEL and LOG_CHANNEL != -100:
         try:
-            await dreamxbotz.send_message(chat_id=LOG_CHANNEL, text=script.RESTART_TXT.format(temp.B_LINK, today, current_time, TIMEZONE))
+            await movixuniverse.send_message(chat_id=LOG_CHANNEL, text=script.RESTART_TXT.format(temp.B_LINK, today, current_time, TIMEZONE))
         except Exception as e:
             logger.warning(f"LOG_CHANNEL-এ রিস্টার্ট বার্তা পাঠানো যায়নি: {e}")
     app = web.AppRunner(await web_server())
@@ -132,12 +132,12 @@ async def dreamxbotz_start():
     finally:
         logger.info("বট বন্ধ হচ্ছে — graceful shutdown...")
         await app.cleanup()
-        await dreamxbotz.stop()
+        await movixuniverse.stop()
 
 if __name__ == '__main__':
     try:
         logger.info('Service started...')
-        asyncio.run(dreamxbotz_start())
+        asyncio.run(movixuniverse_start())
     except FloodWait as e:
         # পুরো স্টার্টআপ আবার না চালিয়ে পরিষ্কারভাবে থামো — systemd/Docker restart করবে
         logger.error(f"FloodWait! {e.value} সেকেন্ড অপেক্ষা করে আবার চালু করুন।")

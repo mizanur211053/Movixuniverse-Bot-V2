@@ -1,4 +1,3 @@
-#Join Telegram Channel - @DREAMXBOTZ
 
 from pyrogram import Client, filters
 from pyrogram.types import ChatJoinRequest

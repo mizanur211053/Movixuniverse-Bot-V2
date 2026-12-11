@@ -4,7 +4,8 @@ import logging
 import datetime
 from Script import script 
 from info import ADMINS, PREMIUM_LOGS, STAR_PREMIUM_PLANS, SUBSCRIPTION, TZ
-from utils import get_seconds, temp
+from utils import get_seconds, temp, safe_channel_send
+from .premium_ui import premium_table_buttons
 from database.users_chats_db import db 
 import asyncio
 from pyrogram import Client, filters 
@@ -134,7 +135,7 @@ async def give_premium_cmd_handler(client, message):
                 chat_id=user_id,
                 text=f"👋 হ্যালো {user.mention},\nপ্রিমিয়াম কেনার জন্য ধন্যবাদ।\nউপভোগ করুন !! ✨🎉\n\n⏰ প্রিমিয়াম অ্যাক্সেস : <code>{time}</code>\n⏳ যোগদানের তারিখ : {current_time}\n\n⌛️ মেয়াদ শেষের তারিখ : {expiry_str_in_ist}", link_preview_options=LinkPreviewOptions(is_disabled=True)              
             )    
-            await client.send_message(PREMIUM_LOGS, text=f"#Added_Premium\n\n👤 ব্যবহারকারী : {user.mention}\n⚡ ব্যবহারকারীর আইডি : <code>{user_id}</code>\n⏰ প্রিমিয়াম অ্যাক্সেস : <code>{time}</code>\n\n⏳ যোগদানের তারিখ : {current_time}\n\n⌛️ মেয়াদ শেষের তারিখ : {expiry_str_in_ist}", link_preview_options=LinkPreviewOptions(is_disabled=True))
+            await safe_channel_send(client, PREMIUM_LOGS, text=f"#Added_Premium\n\n👤 ব্যবহারকারী : {user.mention}\n⚡ ব্যবহারকারীর আইডি : <code>{user_id}</code>\n⏰ প্রিমিয়াম অ্যাক্সেস : <code>{time}</code>\n\n⏳ যোগদানের তারিখ : {current_time}\n\n⌛️ মেয়াদ শেষের তারিখ : {expiry_str_in_ist}", link_preview_options=LinkPreviewOptions(is_disabled=True))
                     
         else:
             await message.reply_text(
@@ -193,23 +194,27 @@ async def plan(client, message):
     log_message = (
         f"<b><u>🚫 এই ব্যবহারকারী /plan দেখার চেষ্টা করেছেন</u> {temp.B_LINK}\n\n"
         f"- আইডি - `{user_id}`\n- নাম - {users}</b>")
-    btn = [[
-            InlineKeyboardButton('• প্রিমিয়াম কিনুন •', callback_data='buy_info'),
+    btn = premium_table_buttons() + [[
+            InlineKeyboardButton('🤝 বন্ধুদের রেফার করুন', callback_data='reffff'),
+            InlineKeyboardButton('🎁 ফ্রি ট্রায়াল', callback_data='give_trial')
         ],[
-            InlineKeyboardButton('• বন্ধুদের রেফার করুন', callback_data='reffff'),
-            InlineKeyboardButton('ফ্রি ট্রায়াল •', callback_data='free')
-        ],[
-            InlineKeyboardButton('🚫 বন্ধ করুন 🚫', callback_data='close_data', style=enums.ButtonStyle.DANGER)
+            InlineKeyboardButton('❌ বন্ধ করুন', callback_data='close_data', style=enums.ButtonStyle.DANGER)
         ]]
     msg = await message.reply_photo(
         photo="https://graph.org/file/86da2027469565b5873d6.jpg",
         caption=script.BPREMIUM_TXT,
         reply_markup=InlineKeyboardMarkup(btn)
     )
-    await client.send_message(PREMIUM_LOGS, log_message)
+    await safe_channel_send(client, PREMIUM_LOGS, log_message)
     await asyncio.sleep(300)
-    await msg.delete()
-    await message.delete()
+    try:
+        await msg.delete()
+    except Exception:
+        pass
+    try:
+        await message.delete()
+    except Exception:
+        pass
 
 
 # Telegram Star Payment Method 👇
@@ -219,20 +224,19 @@ async def plan(client, message):
 async def premium_button(client, callback_query: CallbackQuery):
     try:
         amount = int(callback_query.data.split("_")[1])
-        payload = getattr(message.successful_payment, "invoice_payload", "") or ""
-        if amount in STAR_PREMIUM_PLANS and payload == f"dreamxpremium_{amount}":
+        if amount in STAR_PREMIUM_PLANS:
             try:
                 buttons = [[
-                    InlineKeyboardButton("স্টার দিয়ে পেমেন্ট করুন ??", pay=True, style=enums.ButtonStyle.PRIMARY)
+                    InlineKeyboardButton("⭐ স্টার দিয়ে পেমেন্ট করুন", pay=True, style=enums.ButtonStyle.PRIMARY)
                 ], [
-                    InlineKeyboardButton("? বন্ধ করুন ?", callback_data="close_data", style=enums.ButtonStyle.DANGER)
+                    InlineKeyboardButton("❌ বন্ধ করুন", callback_data="close_data", style=enums.ButtonStyle.DANGER)
                 ]]
                 reply_markup = InlineKeyboardMarkup(buttons)
                 await client.send_invoice(
                     chat_id=callback_query.message.chat.id,
                     title="প্রিমিয়াম সাবস্ক্রিপশন",
                     description=f"{amount} স্টার পেমেন্ট করুন এবং {STAR_PREMIUM_PLANS[amount]} এর জন্য প্রিমিয়াম পান",
-                    payload=f"dreamxpremium_{amount}",
+                    payload=f"movixpremium_{amount}",
                     currency="XTR",
                     prices=[
                         LabeledPrice(
@@ -254,7 +258,7 @@ async def premium_button(client, callback_query: CallbackQuery):
 @Client.on_pre_checkout_query()
 async def pre_checkout_handler(client, query: PreCheckoutQuery):
     try:
-        if query.payload.startswith("dreamxpremium_"):
+        if query.payload.startswith("movixpremium_"):
             await query.answer(ok=True)
         else:
             await query.answer(ok=False, error_message="⚠️ ভুল ক্রয়ের ধরন।")
@@ -278,7 +282,7 @@ async def successful_premium_payment(client, message):
                 expiry = data.get("expiry_time")
                 expiry_str_in_ist = expiry.astimezone(TZ).strftime("%d-%m-%Y | %I:%M:%S %p")    
                 await message.reply(text=f"স্টার ব্যবহার করে প্রিমিয়াম সার্ভিস কেনার জন্য ধন্যবাদ ✅\n\nসাবস্ক্রিপশনের সময় - {time}\nমেয়াদ শেষ হবে - {expiry_str_in_ist}", link_preview_options=LinkPreviewOptions(is_disabled=True))                
-                await client.send_message(PREMIUM_LOGS, text=f"#Purchase_Premium_With_Star\n\n👤 ব্যবহারকারী - {message.from_user.mention}\n\n⚡ ব্যবহারকারীর আইডি - <code>{user_id}</code>\n\n🚫 স্টার পেমেন্ট - {amount}⭐\n\n⏰ প্রিমিয়াম অ্যাক্সেস - {time}\n\n⌛️ যোগদানের তারিখ - {current_time}\n\n⌛️ মেয়াদ শেষের তারিখ - {expiry_str_in_ist}", link_preview_options=LinkPreviewOptions(is_disabled=True))
+                await safe_channel_send(client, PREMIUM_LOGS, text=f"#Purchase_Premium_With_Star\n\n👤 ব্যবহারকারী - {message.from_user.mention}\n\n⚡ ব্যবহারকারীর আইডি - <code>{user_id}</code>\n\n🚫 স্টার পেমেন্ট - {amount}⭐\n\n⏰ প্রিমিয়াম অ্যাক্সেস - {time}\n\n⌛️ যোগদানের তারিখ - {current_time}\n\n⌛️ মেয়াদ শেষের তারিখ - {expiry_str_in_ist}", link_preview_options=LinkPreviewOptions(is_disabled=True))
             else:
                 await message.reply("⚠️ ভুল প্রিমিয়াম সময়।")
         else:

@@ -19,4 +19,6 @@ aiofiles>=23,<25
 dnspython>=2.7.0,<3
 jinja2>=3.1,<4
 rapidfuzz>=3,<4
-git+https://github.com/DreamXBotz/IMDBKit.git@main
+lxml>=5,<7
+curl_cffi>=0.7
+niquests>=3

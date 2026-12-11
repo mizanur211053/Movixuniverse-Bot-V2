@@ -6,7 +6,7 @@ import random
 import secrets
 import string
 from info import ULTRA_FAST_MODE, MAX_LIST_ELM, BAD_WORDS, LONG_IMDB_DESCRIPTION, IS_VERIFY, MAX_B_TN, TUTORIAL, TUTORIAL_2, TUTORIAL_3, LOG_CHANNEL, TMDB_ON_SEARCH
-from imdbkit import IMDBKit # pyrefly: ignore 
+from movixuniverse.imdbkit import IMDBKit # pyrefly: ignore 
 import asyncio
 from pyrogram.types import Message, InlineKeyboardButton
 from pyrogram.errors import InputUserDeactivated, UserNotParticipant, FloodWait, UserIsBlocked, PeerIdInvalid, ChatAdminRequired
@@ -15,10 +15,31 @@ from typing import Union
 from Script import script
 from database.users_chats_db import db
 from shortzy import Shortzy
-from plugins.Dreamxfutures.Imdbposter import get_movie_detailsx
+from plugins.movixfutures.Imdbposter import get_movie_detailsx
 
 
 logger = logging.getLogger(__name__)
+
+def valid_channel_id(chat_id):
+    """চ্যানেল ID আসলেই সেট করা আছে কিনা (0/-100/খালি = সেট করা নেই)।"""
+    try:
+        cid = int(chat_id)
+    except (TypeError, ValueError):
+        return False
+    return cid not in (0, -100)
+
+
+async def safe_channel_send(client, chat_id, *args, method="send_message", **kwargs):
+    """লগ/বিন/প্রিমিয়াম চ্যানেলে নিরাপদে পাঠায়। চ্যানেল সেট না থাকলে বা
+    পাঠাতে ব্যর্থ হলে ক্র্যাশ না করে None ফেরত দেয় — মূল ফ্লো কখনো ভাঙে না।"""
+    if not valid_channel_id(chat_id):
+        return None
+    try:
+        return await getattr(client, method)(chat_id, *args, **kwargs)
+    except Exception as e:
+        logger.warning("চ্যানেলে (%s) পাঠানো যায়নি: %s", chat_id, e)
+        return None
+
 
 def get_random_mix_id():
     chars = string.ascii_letters + string.digits

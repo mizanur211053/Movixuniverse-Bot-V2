@@ -10,9 +10,9 @@ from pyrogram.types import (
     LinkPreviewOptions
 )
 from pyrogram.errors import MessageNotModified, MessageTooLong
-from plugins.Dreamxfutures.Imdbposter import get_movie_detailsx
+from plugins.movixfutures.Imdbposter import get_movie_detailsx
 from info import ADMINS, MOVIE_UPDATE_CHANNEL, ABOVE_PREVIEW
-from utils import temp
+from utils import temp, valid_channel_id
 
 #code is created by @bharath_boy for public use so atleast don't remove credits
 logger = logging.getLogger(__name__)
@@ -599,6 +599,8 @@ async def finalize_and_post(client: Client, query: CallbackQuery, session_id: in
         return await status_msg.edit("পোস্ট করার জন্য মুভির বিবরণ আনা যায়নি। বাতিল করা হচ্ছে।")
 
     mode = "Photo" if session["photo_mode"] and poster_to_use else "Text"
+    if not valid_channel_id(MOVIE_UPDATE_CHANNEL):
+        return await status_msg.edit("⚠️ MOVIE_UPDATE_CHANNEL সেট করা নেই — .env-তে আপডেট চ্যানেলের ID বসান।")
     try:
         if mode == "Photo":
             await client.send_photo(

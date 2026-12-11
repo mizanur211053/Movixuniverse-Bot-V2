@@ -3,14 +3,14 @@ import logging
 import asyncio
 from datetime import datetime
 from collections import defaultdict
-from plugins.Dreamxfutures.Imdbposter import get_movie_detailsx, fetch_image, get_movie_details
+from plugins.movixfutures.Imdbposter import get_movie_detailsx, fetch_image, get_movie_details
 from database.users_chats_db import db
 from pyrogram import Client, filters, enums
 from info import CHANNELS, MOVIE_UPDATE_CHANNEL, LINK_PREVIEW, ABOVE_PREVIEW, BAD_WORDS, LANDSCAPE_POSTER, TMDB_POSTER
 from Script import script
 from database.ia_filterdb import save_file
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton, LinkPreviewOptions
-from utils import temp
+from utils import temp, valid_channel_id
 from pymongo.errors import PyMongoError, DuplicateKeyError
 from pyrogram.errors import MessageIdInvalid, MessageNotModified, FloodWait
 from typing import Optional, Tuple
@@ -355,6 +355,8 @@ async def _process_with_lock(client, filename, caption, media_info, base_name, p
         schedule_update(client, base_name)
 
 async def send_movie_update(client, base_name):
+    if not valid_channel_id(MOVIE_UPDATE_CHANNEL):
+        return None
     max_retries = 3
     for attempt in range(max_retries):
         try:
@@ -418,6 +420,8 @@ async def send_movie_update(client, base_name):
     return None
 
 async def update_movie_message(client, base_name):
+    if not valid_channel_id(MOVIE_UPDATE_CHANNEL):
+        return
     try:
         movie_doc = await db.movie_updates.find_one({"_id": base_name})
         if not movie_doc:

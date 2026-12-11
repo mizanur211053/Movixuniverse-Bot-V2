@@ -5,10 +5,10 @@ import logging
 import secrets
 import mimetypes
 from aiohttp.http_exceptions import BadStatusLine
-from dreamxbotz.Bot import multi_clients, work_loads
-from dreamxbotz.server.exceptions import FIleNotFound, InvalidHash
-from dreamxbotz.util.custom_dl import ByteStreamer
-from dreamxbotz.util.render_template import render_page
+from movixuniverse.Bot import multi_clients, work_loads
+from movixuniverse.server.exceptions import FIleNotFound, InvalidHash
+from movixuniverse.util.custom_dl import ByteStreamer
+from movixuniverse.util.render_template import render_page
 import info
 
 logger = logging.getLogger(__name__)
@@ -18,7 +18,7 @@ routes = web.RouteTableDef()
 
 @routes.get("/favicon.ico")
 async def favicon_route_handler(request):
-    return web.FileResponse('dreamxbotz/template/favicon.ico')
+    return web.FileResponse('movixuniverse/template/favicon.ico')
 
 @routes.get("/", allow_head=True)
 async def root_route_handler(request):

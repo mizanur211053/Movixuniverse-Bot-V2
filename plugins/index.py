@@ -8,7 +8,7 @@ from pyrogram.errors import FloodWait, MessageNotModified
 from info import ADMINS, INDEX_REQ_CHANNEL as LOG_CHANNEL
 from database.ia_filterdb import save_file
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-from utils import temp, get_readable_time
+from utils import temp, get_readable_time, safe_channel_send
 from math import ceil
 
 logger = logging.getLogger(__name__)
@@ -106,9 +106,14 @@ async def send_for_index(client, message):
         [InlineKeyboardButton('ইনডেক্স বাতিল করুন', callback_data=f'index#reject#{chat_id}#{message.id}#{message.from_user.id}')]
     ]
     reply_markup = InlineKeyboardMarkup(buttons)
-    await client.send_message(LOG_CHANNEL,
-                           f'#IndexRequest\n\nBy : {message.from_user.mention} (<code>{message.from_user.id}</code>)\nChat ID/ Username - <code> {chat_id}</code>\nLast Message ID - <code>{last_msg_id}</code>\nInviteLink - {link}',
-                           reply_markup=reply_markup)
+    _idx_text = f'#IndexRequest\n\nBy : {message.from_user.mention} (<code>{message.from_user.id}</code>)\nChat ID/ Username - <code> {chat_id}</code>\nLast Message ID - <code>{last_msg_id}</code>\nInviteLink - {link}'
+    _sent = await safe_channel_send(client, LOG_CHANNEL, _idx_text, reply_markup=reply_markup)
+    if not _sent:
+        for _admin in ADMINS:
+            try:
+                await client.send_message(_admin, _idx_text, reply_markup=reply_markup)
+            except Exception:
+                continue
     await message.reply('আপনার অবদানের জন্য ধন্যবাদ, আমাদের মডারেটররা ফাইলগুলো যাচাই করা পর্যন্ত অপেক্ষা করুন।')
 
 

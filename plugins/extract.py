@@ -13,7 +13,8 @@ from pymediainfo import MediaInfo
 
 from database.ia_filterdb import get_file_details
 from info import BIN_CHANNEL
-from dreamxbotz.util.file_properties import get_name
+from utils import valid_channel_id
+from movixuniverse.util.file_properties import get_name
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ if TELEGRAPH_ACCESS_TOKEN:
 else:
     telegraph = Telegraph()
     try:
-        telegraph.create_account(short_name="DreamxBotz")
+        telegraph.create_account(short_name="Movixuniverse")
     except Exception:
         logger.exception("Failed to create Telegraph account")
 
@@ -84,6 +85,9 @@ async def extract_data_handler(client: Client, query: CallbackQuery):
 
         if query.message and query.message.media:
             log_msg = query.message
+        elif not valid_channel_id(BIN_CHANNEL):
+            await query.answer("⚠️ BIN_CHANNEL সেট করা নেই, অ্যাডমিনকে জানান।", show_alert=True)
+            return
         else:
             log_msg = await client.send_cached_media(
                 chat_id=BIN_CHANNEL,
@@ -202,7 +206,7 @@ async def extract_data_handler(client: Client, query: CallbackQuery):
                 telegraph.create_page,
                 title=safe_title[:200],
                 html_content=page_content,
-                author_name="DreamxBotz"
+                author_name="Movixuniverse"
             )
         except (requests.exceptions.ConnectionError, requests.exceptions.ReadTimeout):
             await query.message.reply_text("⚠️ টেলিগ্রাফ ব্যস্ত আছে। পরে আবার চেষ্টা করুন।")

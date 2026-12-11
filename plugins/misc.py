@@ -5,7 +5,7 @@ from pyrogram.errors.exceptions.bad_request_400 import UserNotParticipant
 from utils import extract_user, get_file_id
 from datetime import datetime
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-from database.ia_filterdb import dreamxbotz_get_movies, dreamxbotz_get_series
+from database.ia_filterdb import movixuniverse_get_movies, movixuniverse_get_series
 from pyrogram.enums import ParseMode
 
 logger = logging.getLogger(__name__)
@@ -122,9 +122,9 @@ async def who_is(client, message):
     await status_message.delete()
 
 @Client.on_message(filters.private & filters.command("movies"))
-async def dreamxbotz_list_movies(client, message):
+async def movixuniverse_list_movies(client, message):
     try:
-        movies = await dreamxbotz_get_movies()
+        movies = await movixuniverse_get_movies()
         if not movies:
             return await message.reply("❌ সাম্প্রতিক কোনো মুভি পাওয়া যায়নি", parse_mode=ParseMode.HTML)       
         msg = "<b>সর্বশেষ আপলোডের তালিকা ✅</b>\n\n"
@@ -132,13 +132,13 @@ async def dreamxbotz_list_movies(client, message):
         msg += "\n".join(f"<b>{i+1}. {m}</b>" for i, m in enumerate(movies))
         await message.reply(msg[:4096], parse_mode=ParseMode.HTML)
     except Exception as e:
-        logger.error(f"Error in dreamxbotz_list_movies: {e}")
+        logger.error(f"Error in movixuniverse_list_movies: {e}")
         await message.reply("একটি ত্রুটি ঘটেছে ☹️", parse_mode=ParseMode.HTML)
 
 @Client.on_message(filters.private & filters.command("series"))
-async def dreamxbotz_list_series(client, message):
+async def movixuniverse_list_series(client, message):
     try:
-        series_data = await dreamxbotz_get_series()
+        series_data = await movixuniverse_get_series()
         if not series_data:
             return await message.reply("❌ সাম্প্রতিক কোনো সিরিজ পাওয়া যায়নি", parse_mode=ParseMode.HTML)       
         msg = "<b>সর্বশেষ আপলোডের তালিকা ✅</b>\n\n"
@@ -148,5 +148,5 @@ async def dreamxbotz_list_series(client, message):
             msg += f"<b>{i}. {title} - সিজন {season_list}</b>\n"
         await message.reply(msg[:4096], parse_mode=ParseMode.HTML)
     except Exception as e:
-        logger.error(f"Error in dreamxbotz_list_series: {e}")
+        logger.error(f"Error in movixuniverse_list_series: {e}")
         await message.reply("একটি ত্রুটি ঘটেছে ☹️", parse_mode=ParseMode.HTML)

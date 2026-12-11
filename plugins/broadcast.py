@@ -42,19 +42,19 @@ async def broadcast_users(client, message):
         reply_markup=ReplyKeyboardMarkup([["Yes", "No"]], one_time_keyboard=True, resize_keyboard=True)
     )
     try:
-        dreamxbotz_user_response = await client.listen(chat_id=message.chat.id, user_id=message.from_user.id, timeout=60)
+        movixuniverse_user_response = await client.listen(chat_id=message.chat.id, user_id=message.from_user.id, timeout=60)
     except asyncio.TimeoutError:
         await ask.delete()
         return await message.reply("❌ সময় শেষ। ব্রডকাস্ট বাতিল করা হয়েছে।")
     await ask.delete()
-    if not dreamxbotz_user_response.text or dreamxbotz_user_response.text not in ("Yes", "No"):
+    if not movixuniverse_user_response.text or movixuniverse_user_response.text not in ("Yes", "No"):
         return await message.reply("❌ ভুল ইনপুট। ব্রডকাস্ট বাতিল করা হয়েছে।")
 
-    is_pin = dreamxbotz_user_response.text == "Yes"
+    is_pin = movixuniverse_user_response.text == "Yes"
     b_msg = message.reply_to_message
     users = [user async for user in await db.get_all_users()]
     total_users = len(users)
-    dreamxbotz_status_msg = await message.reply_text("📤 <b>আপনার মেসেজ ব্রডকাস্ট করা হচ্ছে...</b>")
+    movixuniverse_status_msg = await message.reply_text("📤 <b>আপনার মেসেজ ব্রডকাস্ট করা হচ্ছে...</b>")
     success = blocked = deleted = failed = 0
     start_time = time.time()
     cancelled = False
@@ -88,7 +88,7 @@ async def broadcast_users(client, message):
 
             done = i + len(batch)
             elapsed = get_readable_time(time.time() - start_time)
-            await _safe_edit(dreamxbotz_status_msg, 
+            await _safe_edit(movixuniverse_status_msg, 
                 f"📣 <b>ব্রডকাস্ট অগ্রগতি....:</b>\n\n"
                 f"👥 মোট: <code>{total_users}</code>\n"
                 f"✅ সম্পন্ন: <code>{done}</code>\n"
@@ -111,7 +111,7 @@ async def broadcast_users(client, message):
         f"🗑️ মুছে ফেলা: <code>{deleted}</code>\n"
         f"❌ ব্যর্থ: <code>{failed}</code>"
     )
-    await _safe_edit(dreamxbotz_status_msg, final_status)
+    await _safe_edit(movixuniverse_status_msg, final_status)
 
 
 @Client.on_message(filters.command("grp_broadcast") & filters.user(ADMINS) & filters.private)
@@ -123,18 +123,18 @@ async def broadcast_group(client, message):
         reply_markup=ReplyKeyboardMarkup([["Yes", "No"]], one_time_keyboard=True, resize_keyboard=True)
     )
     try:
-        dreamxbotz_user_response = await client.listen(chat_id=message.chat.id, user_id=message.from_user.id, timeout=60)
+        movixuniverse_user_response = await client.listen(chat_id=message.chat.id, user_id=message.from_user.id, timeout=60)
     except asyncio.TimeoutError:
         await ask.delete()
         return await message.reply("❌ সময় শেষ। ব্রডকাস্ট বাতিল করা হয়েছে।")
     await ask.delete()
-    if not dreamxbotz_user_response.text or dreamxbotz_user_response.text not in ("Yes", "No"):
+    if not movixuniverse_user_response.text or movixuniverse_user_response.text not in ("Yes", "No"):
         return await message.reply("❌ ভুল ইনপুট। ব্রডকাস্ট বাতিল করা হয়েছে।")
-    is_pin = dreamxbotz_user_response.text == "Yes"
+    is_pin = movixuniverse_user_response.text == "Yes"
     b_msg = message.reply_to_message
     chats = await db.get_all_chats()
     total_chats = await db.total_chat_count()
-    dreamxbotz_status_msg = await message.reply_text("📤 <b>আপনার মেসেজ গ্রুপগুলোতে ব্রডকাস্ট করা হচ্ছে...</b>")
+    movixuniverse_status_msg = await message.reply_text("📤 <b>আপনার মেসেজ গ্রুপগুলোতে ব্রডকাস্ট করা হচ্ছে...</b>")
     start_time = time.time()
     done = success = failed = 0
     cancelled = False
@@ -158,7 +158,7 @@ async def broadcast_group(client, message):
             done += 1
             if done % 10 == 0:
                 btn = [[InlineKeyboardButton("❌ বাতিল", callback_data="broadcast_cancel#groups")]]
-                await _safe_edit(dreamxbotz_status_msg, 
+                await _safe_edit(movixuniverse_status_msg, 
                     f"📣 <b>গ্রুপ ব্রডকাস্ট অগ্রগতি:</b>\n\n"
                     f"👥 মোট গ্রুপ: <code>{total_chats}</code>\n"
                     f"✅ সম্পন্ন: <code>{done} / {total_chats}</code>\n"
@@ -167,7 +167,7 @@ async def broadcast_group(client, message):
                     reply_markup=InlineKeyboardMarkup(btn)
                 )
     time_taken = get_readable_time(time.time() - start_time)
-    dreamxbotz_text = (
+    movixuniverse_text = (
         f"{'❌ <b>গ্রুপ ব্রডকাস্ট বাতিল করা হয়েছে!</b>' if cancelled else '✅ <b>গ্রুপ ব্রডকাস্ট সম্পন্ন হয়েছে।</b>'}\n"
         f"⏱️ সম্পন্ন হয়েছে {time_taken} সময়ে\n\n"
         f"👥 মোট গ্রুপ: <code>{total_chats}</code>\n"
@@ -176,12 +176,12 @@ async def broadcast_group(client, message):
         f"❌ ব্যর্থ: <code>{failed}</code>"
     )
     try:
-        await _safe_edit(dreamxbotz_status_msg, dreamxbotz_text)
+        await _safe_edit(movixuniverse_status_msg, movixuniverse_text)
     except MessageTooLong:
         with open("reason.txt", "w+") as outfile:
             outfile.write(str(failed))
         await message.reply_document(
-            "reason.txt", caption=dreamxbotz_text
+            "reason.txt", caption=movixuniverse_text
         )
         os.remove("reason.txt")
 

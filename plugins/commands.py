@@ -5,7 +5,8 @@ import random
 import asyncio
 import string
 import sys
-from .pmfilter import auto_filter 
+from .pmfilter import auto_filter
+from .premium_ui import start_buttons, premium_page_buttons
 from Script import script
 from datetime import datetime, timedelta
 from database.refer import referdb
@@ -23,7 +24,7 @@ from info import (
     LOG_CHANNEL, SHORTENER_API, SHORTENER_API2, SHORTENER_API3, SHORTENER_WEBSITE, SHORTENER_WEBSITE2, SHORTENER_WEBSITE3,
     TZ
 )
-from utils import get_settings, save_group_settings, is_subscribed, is_req_subscribed, get_size, get_shortlink, is_check_admin, temp, get_readable_time, get_time, generate_settings_text, clean_filename, get_random_mix_id
+from utils import safe_channel_send, get_settings, save_group_settings, is_subscribed, is_req_subscribed, get_size, get_shortlink, is_check_admin, temp, get_readable_time, get_time, generate_settings_text, clean_filename, get_random_mix_id
 
 logger = logging.getLogger(__name__)
 
@@ -86,9 +87,10 @@ async def start(client, message):
             return         
         if message.chat.type in [enums.ChatType.GROUP, enums.ChatType.SUPERGROUP]:
             buttons = [[
-                        InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url=f'https://t.me/{temp.U_NAME}?start=premium')
+                        InlineKeyboardButton('👑 প্রিমিয়াম কিনুন 👑', url=f'https://t.me/{temp.U_NAME}?start=premium', style=enums.ButtonStyle.PRIMARY)
                     ],[
-                        InlineKeyboardButton('🍁 আপডেট চ্যানেল 🍁', url=UPDATE_CHNL_LNK)
+                        InlineKeyboardButton('🎬 মুভি খুঁজুন', callback_data='search_hint'),
+                        InlineKeyboardButton('📢 আপডেট চ্যানেল', url=UPDATE_CHNL_LNK)
                       ]]
             reply_markup = InlineKeyboardMarkup(buttons)
             await message.reply(script.GSTART_TXT.format(message.from_user.mention if message.from_user else message.chat.title, temp.U_NAME, temp.B_NAME), reply_markup=reply_markup, link_preview_options=LinkPreviewOptions(is_disabled=True))
@@ -96,22 +98,14 @@ async def start(client, message):
             await asyncio.sleep(2) 
             if not await db.get_chat(message.chat.id):
                 total=await client.get_chat_members_count(message.chat.id)
-                await client.send_message(LOG_CHANNEL, script.LOG_TEXT_G.format(message.chat.title, message.chat.id, total, "Unknown"))       
+                await safe_channel_send(client, LOG_CHANNEL, script.LOG_TEXT_G.format(message.chat.title, message.chat.id, total, "Unknown"))       
                 await db.add_chat(message.chat.id, message.chat.title)
             return 
         if not await db.is_user_exist(message.from_user.id):
             await db.add_user(message.from_user.id, message.from_user.first_name)
-            await client.send_message(LOG_CHANNEL, script.LOG_TEXT_P.format(message.from_user.id, message.from_user.mention))
+            await safe_channel_send(client, LOG_CHANNEL, script.LOG_TEXT_P.format(message.from_user.id, message.from_user.mention))
         if len(message.command) != 2:
-            buttons = [[
-                        InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url=f'https://t.me/{temp.U_NAME}?start=premium')
-                    ],[
-                        InlineKeyboardButton(' সাহায্য 📢', callback_data='help'),
-                        InlineKeyboardButton(' সম্পর্কে 📖', callback_data='about')
-                    ],[
-                        InlineKeyboardButton('রেফার করুন 🤝', callback_data="reffff"),
-                        InlineKeyboardButton('আপগ্রেড 🎟', callback_data="premium_info"),
-                    ]]
+            buttons = start_buttons(temp.U_NAME, UPDATE_CHNL_LNK)
             reply_markup = InlineKeyboardMarkup(buttons)
             current_time = datetime.now(TZ)
             curr_time = current_time.hour        
@@ -146,15 +140,7 @@ async def start(client, message):
             return
 
         if len(message.command) == 2 and message.command[1] in ["subscribe", "error", "okay", "help"]:
-            buttons = [[
-                        InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url=f'https://t.me/{temp.U_NAME}?start=premium')
-                    ],[
-                        InlineKeyboardButton(' সাহায্য 📢', callback_data='help'),
-                        InlineKeyboardButton(' সম্পর্কে 📖', callback_data='about')
-                    ],[
-                        InlineKeyboardButton('রেফার করুন 🤝', callback_data="reffff"),
-                        InlineKeyboardButton('আপগ্রেড 🎟', callback_data="premium_info"),
-                    ]]
+            buttons = start_buttons(temp.U_NAME, UPDATE_CHNL_LNK)
             reply_markup = InlineKeyboardMarkup(buttons)
             current_time = datetime.now(TZ)
             curr_time = current_time.hour        
@@ -229,13 +215,7 @@ async def start(client, message):
             return
 
         if len(message.command) == 2 and message.command[1] in ["premium"]:
-            buttons = [[
-                        InlineKeyboardButton('📲 পেমেন্টের স্ক্রিনশট পাঠান', url=OWNER_LNK)
-                      ],[
-                        InlineKeyboardButton('বিকাশ/নগদ নাম্বার কপি করুন 📋', copy_text=CopyTextButton(text=OWNER_UPI_ID), style=enums.ButtonStyle.PRIMARY)
-                      ],[
-                        InlineKeyboardButton('❌ বন্ধ করুন ❌', callback_data='close_data', style=enums.ButtonStyle.DANGER)
-                      ]]
+            buttons = premium_page_buttons(OWNER_LNK, OWNER_UPI_ID)
             reply_markup = InlineKeyboardMarkup(buttons)
             await message.reply_photo(
                 photo=(SUBSCRIPTION),
@@ -245,7 +225,7 @@ async def start(client, message):
             )
             return  
 
-        if len(message.command) == 2 and message.command[1].startswith('getfile'):
+        if len(message.command) == 2 and message.command[1].startswith('getfile-'):
             movies = message.command[1].split("-", 1)[1] 
             movie = movies.replace('-',' ')
             message.text = movie 
@@ -368,10 +348,10 @@ async def start(client, message):
                     size = get_size(files1.file_size)
                     f_caption = files1.caption
                     settings = await get_settings(int(grp_id))
-                    DREAMX_CAPTION = settings.get('caption', CUSTOM_FILE_CAPTION)
-                    if DREAMX_CAPTION:
+                    MOVIX_CAPTION = settings.get('caption', CUSTOM_FILE_CAPTION)
+                    if MOVIX_CAPTION:
                         try:
-                            f_caption=DREAMX_CAPTION.format(file_name= '' if title is None else title, file_size='' if size is None else size, file_caption='' if f_caption is None else f_caption)
+                            f_caption=MOVIX_CAPTION.format(file_name= '' if title is None else title, file_size='' if size is None else size, file_caption='' if f_caption is None else f_caption)
                         except Exception as e:
                             logger.warning("Failed to format caption: %s", e)
                             f_caption = clean_filename(files1.file_name)
@@ -445,10 +425,10 @@ async def start(client, message):
                 size=get_size(file.file_size)
                 f_caption = f"<code>{title}</code>"
                 settings = await get_settings(int(grp_id))
-                DREAMX_CAPTION = settings.get('caption', CUSTOM_FILE_CAPTION)
-                if DREAMX_CAPTION:
+                MOVIX_CAPTION = settings.get('caption', CUSTOM_FILE_CAPTION)
+                if MOVIX_CAPTION:
                     try:
-                        f_caption=DREAMX_CAPTION.format(file_name= '' if title is None else title, file_size='' if size is None else size, file_caption='')
+                        f_caption=MOVIX_CAPTION.format(file_name= '' if title is None else title, file_size='' if size is None else size, file_caption='')
                     except Exception as e:
                         logger.warning("Failed to format caption: %s", e)
                         f_caption = f"<code>{title}</code>"
@@ -472,10 +452,10 @@ async def start(client, message):
         cover = files.cover if files.cover else None
         f_caption = files.caption
         settings = await get_settings(int(grp_id))            
-        DREAMX_CAPTION = settings.get('caption', CUSTOM_FILE_CAPTION)
-        if DREAMX_CAPTION:
+        MOVIX_CAPTION = settings.get('caption', CUSTOM_FILE_CAPTION)
+        if MOVIX_CAPTION:
             try:
-                f_caption=DREAMX_CAPTION.format(file_name= '' if title is None else title, file_size='' if size is None else size, file_caption='' if f_caption is None else f_caption)
+                f_caption=MOVIX_CAPTION.format(file_name= '' if title is None else title, file_size='' if size is None else size, file_caption='' if f_caption is None else f_caption)
             except Exception as e:
                 logger.warning("Failed to format caption: %s", e)
                 f_caption = clean_filename(files.file_name)
@@ -541,7 +521,7 @@ async def stream_buttons(user_id: int, file_id: str):
 async def log_file(client, message):
     """Send log file"""
     try:
-        await message.reply_document('DreamXlogs.txt', caption="📑 **লগ**")
+        await message.reply_document('Movixuniverse-logs.txt', caption="📑 **লগ**")
     except Exception as e:
         await message.reply(str(e))
 
@@ -1084,7 +1064,7 @@ async def save_caption(client, message):
         return await message.reply_text("<code>এর সঙ্গে একটি ক্যাপশন দিন।\n\nউদাহরণ -\n\nফাইলের নামের জন্য পাঠান <code>{file_name}</code>\nফাইলের আকারের জন্য পাঠান <code>{file_size}</code>\n\n<code>/set_caption {file_name}</code></code>")
     await save_group_settings(grp_id, 'caption', caption)
     await message.reply_text(f"{title}-এর ক্যাপশন সফলভাবে পরিবর্তন করা হয়েছে\n\nক্যাপশন - {caption}", link_preview_options=LinkPreviewOptions(is_disabled=True))
-    await client.send_message(LOG_CHANNEL, f"#Set_Caption\n\nগ্রুপের নাম : {title}\n\nগ্রুপ আইডি: {grp_id}\nইনভাইট লিংক : {invite_link}\n\nআপডেট করেছেন : {message.from_user.username}")
+    await safe_channel_send(client, LOG_CHANNEL, f"#Set_Caption\n\nগ্রুপের নাম : {title}\n\nগ্রুপ আইডি: {grp_id}\nইনভাইট লিংক : {invite_link}\n\nআপডেট করেছেন : {message.from_user.username}")
 
 
 @Client.on_message(filters.command(["set_tutorial", "set_tutorial_2", "set_tutorial_3"]))
@@ -1159,7 +1139,7 @@ async def handle_shortner_command(c, m, shortner_key, api_key, log_prefix, fallb
             f"\n\nসাইট - {URL}\n\nএপিআই - `{masked_api}`"
             f"\n\nগ্রুপ - {grp_link}\nগ্রুপ আইডি - `{grp_id}`"
         )
-        await c.send_message(LOG_CHANNEL, log_message, link_preview_options=LinkPreviewOptions(is_disabled=True))
+        await safe_channel_send(c, LOG_CHANNEL, log_message, link_preview_options=LinkPreviewOptions(is_disabled=True))
     except Exception as e:
         await save_group_settings(grp_id, shortner_key, fallback_url)
         await save_group_settings(grp_id, api_key, fallback_api)
@@ -1218,7 +1198,7 @@ async def set_log(client, message):
     link = (await client.get_chat(message.chat.id)).invite_link
     grp_link = f"[{message.chat.title}]({link})"
     log_message = f"#New_Log_Channel_Set\n\nনাম - {user_info}\n\nআইডি - `{user_id}`\n\nলগ চ্যানেল আইডি - `{log}`\nগ্রুপ লিংক - `{grp_link}`\n\nগ্রুপ আইডি : `{grp_id}`"
-    await client.send_message(LOG_CHANNEL, log_message, link_preview_options=LinkPreviewOptions(is_disabled=True)) 
+    await safe_channel_send(client, LOG_CHANNEL, log_message, link_preview_options=LinkPreviewOptions(is_disabled=True)) 
 
 
 @Client.on_message(filters.command('set_time'))
@@ -1237,7 +1217,7 @@ async def set_time(client, message):
         return await message.reply_text("<b>কমান্ড অসম্পূর্ণ\n\nএই কমান্ডটি এভাবে ব্যবহার করুন - <code>/set_time 600</code> [ সময় সেকেন্ডে হতে হবে ]</b>")   
     await save_group_settings(grp_id, 'verify_time', time)
     await message.reply_text(f"<b>✅️ {title}-এর জন্য 2য় যাচাইয়ের সময় সফলভাবে সেট করা হয়েছে\n\nসময় - <code>{time}</code></b>")
-    await client.send_message(LOG_CHANNEL, f"#Set_2nd_Verify_Time\n\nগ্রুপের নাম : {title}\n\nগ্রুপ আইডি : {grp_id}\n\nইনভাইট লিংক : {invite_link}\n\nআপডেট করেছেন : {message.from_user.username}")
+    await safe_channel_send(client, LOG_CHANNEL, f"#Set_2nd_Verify_Time\n\nগ্রুপের নাম : {title}\n\nগ্রুপ আইডি : {grp_id}\n\nইনভাইট লিংক : {invite_link}\n\nআপডেট করেছেন : {message.from_user.username}")
 @Client.on_message(filters.command('set_time_2'))
 async def set_time_2(client, message):
     chat_type = message.chat.type
@@ -1254,7 +1234,7 @@ async def set_time_2(client, message):
         return await message.reply_text("<b>কমান্ড অসম্পূর্ণ\n\nএই কমান্ডটি এভাবে ব্যবহার করুন - <code>/set_time 3600</code> [ সময় সেকেন্ডে হতে হবে ]</b>")   
     await save_group_settings(grp_id, 'third_verify_time', time)
     await message.reply_text(f"<b>✅️ {title}-এর জন্য 3য় যাচাইয়ের সময় সফলভাবে সেট করা হয়েছে\n\nসময় - <code>{time}</code></b>")
-    await client.send_message(LOG_CHANNEL, f"#Set_3rd_Verify_Time\n\nগ্রুপের নাম : {title}\n\nগ্রুপ আইডি : {grp_id}\n\nইনভাইট লিংক : {invite_link}\n\nআপডেট করেছেন : {message.from_user.username}")
+    await safe_channel_send(client, LOG_CHANNEL, f"#Set_3rd_Verify_Time\n\nগ্রুপের নাম : {title}\n\nগ্রুপ আইডি : {grp_id}\n\nইনভাইট লিংক : {invite_link}\n\nআপডেট করেছেন : {message.from_user.username}")
 
 
 @Client.on_message(filters.command('details'))
@@ -1382,7 +1362,7 @@ async def set_fsub(client, message):
         await save_group_settings(grp_id, 'fsub', fsub_ids)
         await message.reply_text(f"{title}-এর জন্য ফোর্স-সাব চ্যানেল সফলভাবে সেট করা হয়েছে\n\n{channels}")
         mention = message.from_user.mention if message.from_user else "Unknown"
-        await client.send_message(
+        await safe_channel_send(client,
             LOG_CHANNEL,
             f"#Fsub_Channel_set\n\n"
             f"ব্যবহারকারী - {mention} {title}-এর জন্য ফোর্স চ্যানেল সেট করেছেন:\n\n"
@@ -1391,12 +1371,12 @@ async def set_fsub(client, message):
     except Exception as e:
         err_text = f"⚠️ Error in set_fSub :\n{e}"
         logger.error(err_text)
-        await client.send_message(LOG_CHANNEL, err_text)
+        await safe_channel_send(client, LOG_CHANNEL, err_text)
 
 @Client.on_message(filters.private & filters.command("resetallgroup") & filters.user(ADMINS))
 async def reset_all_settings(client, message):
     try:
-        reset_count = await db.dreamx_reset_settings()
+        reset_count = await db.movix_reset_settings()
         temp.SETTINGS.clear()
         await message.reply_text(
             f"<b><code>{reset_count}</code>টি গ্রুপের সেটিংস সফলভাবে মুছে ফেলা হয়েছে। ডিফল্ট মান ব্যবহার করা হবে ✅</b>"
@@ -1453,7 +1433,7 @@ async def remove_fsub(client, message):
         if option.lower() == "all":
             await save_group_settings(grp_id, 'fsub', [])
             await message.reply_text(f"✅ {title}-এর সব ফোর্স-সাব চ্যানেল সরানো হয়েছে")
-            return await client.send_message(
+            return await safe_channel_send(client,
                 LOG_CHANNEL,
                 f"#fsub_removed\n\n👤 {user.mention} {title}-এর সব ফোর্স-সাব চ্যানেল সরিয়েছেন।"
             )
@@ -1479,7 +1459,7 @@ async def remove_fsub(client, message):
             f"✅ {title} থেকে {len(r_id)}টি ফোর্স-সাব চ্যানেল সরানো হয়েছে:\n" +
             "\n".join(r_t)
         )
-        await client.send_message(
+        await safe_channel_send(client,
             LOG_CHANNEL,
             f"#fsub_channel_removed\n\n👤 {user.mention} {title} থেকে ফোর্স-সাব চ্যানেল সরিয়েছেন:\n" +
             "\n".join(r_t)
