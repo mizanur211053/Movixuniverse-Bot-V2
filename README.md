@@ -6,7 +6,7 @@
 অটো মরা-ফাইল পরিষ্কার, নিরাপত্তা ও স্থিতিশীলতার বড় আপগ্রেড।
 
 - চ্যানেল: https://t.me/MovixUniverse
-- বট: @Movixuniverse_search_bot
+- বট: @Movixuniverse_bot
 - ওয়েবসাইট: https://movixuniverse.blogspot.com/?m=0
 
 ## চালানোর উপায় (সংক্ষেপে)

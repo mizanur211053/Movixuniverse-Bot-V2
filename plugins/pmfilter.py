@@ -1303,7 +1303,7 @@ async def cb_handler(client: Client, query: CallbackQuery):
 
     elif query.data == "start":
         buttons = [[
-                    InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url='https://t.me/Movixuniverse_search_bot?start=premium')
+                    InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url=f'https://t.me/{temp.U_NAME}?start=premium')
                 ],[
                     InlineKeyboardButton(' সাহায্য 📢', callback_data='help'),
                     InlineKeyboardButton(' সম্পর্কে 📖', callback_data='about')

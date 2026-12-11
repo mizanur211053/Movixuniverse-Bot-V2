@@ -35,7 +35,7 @@ API_HASH = environ.get('API_HASH', '')
 BOT_TOKEN = environ.get('BOT_TOKEN', '')
 
 # Pyrogram session name
-SESSION = environ.get('SESSION', 'Movixuniverse_search')
+SESSION = environ.get('SESSION', 'Movixuniverse_bot')
 SESSION_NAME = str(environ.get('SESSION_NAME', 'Movixuniverse'))
 name = str(environ.get('name', 'MOVIXUNIVERSE'))
 

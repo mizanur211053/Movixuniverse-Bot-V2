@@ -116,7 +116,11 @@ async def dreamxbotz_start():
     today = date.today()
     now = datetime.now(TZ)
     current_time = now.strftime("%I:%M:%S %p")
-    await dreamxbotz.send_message(chat_id=LOG_CHANNEL, text=script.RESTART_TXT.format(temp.B_LINK, today, current_time, TIMEZONE))
+    if LOG_CHANNEL and LOG_CHANNEL != -100:
+        try:
+            await dreamxbotz.send_message(chat_id=LOG_CHANNEL, text=script.RESTART_TXT.format(temp.B_LINK, today, current_time, TIMEZONE))
+        except Exception as e:
+            logger.warning(f"LOG_CHANNEL-এ রিস্টার্ট বার্তা পাঠানো যায়নি: {e}")
     app = web.AppRunner(await web_server())
     await app.setup()
     bind_address = BIND_ADDRESS

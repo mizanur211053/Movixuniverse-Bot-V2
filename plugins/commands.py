@@ -86,7 +86,7 @@ async def start(client, message):
             return         
         if message.chat.type in [enums.ChatType.GROUP, enums.ChatType.SUPERGROUP]:
             buttons = [[
-                        InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url='https://t.me/Movixuniverse_search_bot?start=premium')
+                        InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url=f'https://t.me/{temp.U_NAME}?start=premium')
                     ],[
                         InlineKeyboardButton('🍁 আপডেট চ্যানেল 🍁', url=UPDATE_CHNL_LNK)
                       ]]
@@ -104,7 +104,7 @@ async def start(client, message):
             await client.send_message(LOG_CHANNEL, script.LOG_TEXT_P.format(message.from_user.id, message.from_user.mention))
         if len(message.command) != 2:
             buttons = [[
-                        InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url='https://t.me/Movixuniverse_search_bot?start=premium')
+                        InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url=f'https://t.me/{temp.U_NAME}?start=premium')
                     ],[
                         InlineKeyboardButton(' সাহায্য 📢', callback_data='help'),
                         InlineKeyboardButton(' সম্পর্কে 📖', callback_data='about')
@@ -147,7 +147,7 @@ async def start(client, message):
 
         if len(message.command) == 2 and message.command[1] in ["subscribe", "error", "okay", "help"]:
             buttons = [[
-                        InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url='https://t.me/Movixuniverse_search_bot?start=premium')
+                        InlineKeyboardButton('👑 প্রিমিয়াম সাবস্ক্রিপশন কিনুন 👑', url=f'https://t.me/{temp.U_NAME}?start=premium')
                     ],[
                         InlineKeyboardButton(' সাহায্য 📢', callback_data='help'),
                         InlineKeyboardButton(' সম্পর্কে 📖', callback_data='about')
